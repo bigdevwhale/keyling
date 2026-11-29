@@ -40,6 +40,7 @@ import app.keyling.container
 import app.keyling.data.Book
 import app.keyling.data.Settings
 import app.keyling.domain.PERSONAS
+import app.keyling.domain.GHOST_OF
 import app.keyling.domain.Stats
 import app.keyling.domain.fmt
 import app.keyling.domain.tr
@@ -99,6 +100,7 @@ fun BigButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = tr
 fun WriteSheet(st: Stats, s: Settings, start: Int, chapterPre: Boolean = false, onLog: (() -> Unit)? = null, onClose: () -> Unit, onDone: (Int, String) -> Unit) {
     val c = LocalContext.current.container; val p = K.pal
     var mode by remember { mutableIntStateOf(start) }
+    var plan by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf("") }
     var chapter by remember { mutableStateOf(chapterPre) }
     val n = text.toIntOrNull() ?: 0
@@ -110,7 +112,7 @@ fun WriteSheet(st: Stats, s: Settings, start: Int, chapterPre: Boolean = false, 
             if (onLog != null) Text(tr("Мои записи ›", "My log ›"), style = T.smallB, color = p.acc, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onLog).padding(horizontal = 6.dp, vertical = 6.dp))
         }
         Gap(12.dp)
-        Tabs(listOf(tr("Прибавилось", "Added"), tr("Всего в книге", "Book total"), tr("Правка", "Editing")), mode) { mode = it; text = "" }
+        Tabs(listOf(tr("Прибавилось", "Added"), tr("Всего в книге", "Book total"), tr("Без слов", "No words")), mode) { mode = it; text = "" }
         Gap(14.dp)
         when (mode) {
             0 -> {
@@ -141,28 +143,42 @@ fun WriteSheet(st: Stats, s: Settings, start: Int, chapterPre: Boolean = false, 
             else -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for ((v, l) in listOf(15 to "15 мин", 30 to "30 мин", 60 to tr("1 час", "1 h"), 120 to tr("2 часа", "2 h")))
                     Chip(if (v < 60) tr(l, "$v min") else l, n == v, Modifier.weight(1f)) { text = v.toString() } }
-                Gap(10.dp); Text(tr("Правка кормит Затирыша: слов не прибавляется, но работа идёт.", "Editing feeds Erasel: no new words, but the work goes on."), style = T.small, color = p.mute)
+                // what the time went on: editing, or planning and research – a plan, notes, reading up (#11)
+                Gap(10.dp); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip(tr("Правка", "Editing"), !plan, Modifier.weight(1f)) { plan = false }
+                    Chip(tr("План и поиск", "Planning, research"), plan, Modifier.weight(1f)) { plan = true }
+                }
+                Gap(10.dp); Text(if (plan) tr("План сюжета, заметки, поиск материала – тоже работа над книгой. Кормит Затирыша, как и правка.", "A plot outline, notes, research – work on the book too. It feeds Erasel, like editing.")
+                    else tr("Правка кормит Затирыша: слов не прибавляется, но работа идёт.", "Editing feeds Erasel: no new words, but the work goes on."), style = T.small, color = p.mute)
                 Gap(14.dp)
-                BigButton(tr("Записать правку", "Log editing"), enabled = n > 0) { c.write { logEdit(n) }; onDone(0, PERSONAS.getValue("bksp").line(2)); onClose() }
+                BigButton(if (plan) tr("Записать", "Log it") else tr("Записать правку", "Log editing"), enabled = n > 0) { c.write { logEdit(n, if (plan) "plan" else "edit") }; onDone(0, PERSONAS.getValue("bksp").line(2)); onClose() }
             }
         }
     }
 }
 
 @Composable
-fun SprintStart(s: Settings, onClose: () -> Unit, onGo: (Int, Int, Boolean) -> Unit) {
+fun SprintStart(s: Settings, ghost: Int, onClose: () -> Unit, onGo: (Int, Int, Boolean) -> Unit) {
+    val c = LocalContext.current.container
     val p = K.pal; var m by remember { mutableIntStateOf(15) }
     var from by remember { mutableStateOf(if (s.lastFile > 0) s.lastFile.toString() else "") }
     var sound by remember { mutableStateOf(s.sprintSound) }
     Sheet(onClose) {
         Text(tr("Спринт", "Sprint"), style = T.h2, color = p.ink); Gap(6.dp)
-        Text(tr("Пишите где удобно, Клавишка засечёт время. Призрак – это ваш лучший спринт: попробуйте его обогнать.",
-            "Write wherever you like, Keyling keeps time. The ghost is your best sprint: try to beat it."), style = T.body, color = p.mute)
+        Text(if (s.ghostBest) tr("Пишите где удобно, Клавишка засечёт время. Призрак – это ваш лучший спринт: попробуйте его обогнать.",
+                "Write wherever you like, Keyling keeps time. The ghost is your best sprint: try to beat it.")
+            else tr("Пишите где удобно, Клавишка засечёт время. Призрак пишет в вашем обычном темпе – по последним $GHOST_OF спринтам: попробуйте его обогнать.",
+                "Write wherever you like, Keyling keeps time. The ghost writes at your usual pace – your last $GHOST_OF sprints: try to beat it."), style = T.body, color = p.mute)
         Gap(14.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (v in listOf(10, 15, 25, 45)) Chip(tr("$v мин", "$v min"), m == v, Modifier.weight(1f)) { m = v } }
         Gap(10.dp)
-        Text(if (s.bestSprint > 0) tr("Призрак пишет ${s.bestSprint / 10} слов в минуту – это ${s.bestSprint * m / 10} слов за $m минут.", "The ghost writes ${s.bestSprint / 10} words a minute: ${s.bestSprint * m / 10} in $m minutes.")
+        Text(if (ghost > 0) tr("Призрак пишет ${ghost / 10} слов в минуту – это ${ghost * m / 10} слов за $m минут.", "The ghost writes ${ghost / 10} words a minute: ${ghost * m / 10} in $m minutes.")
             else tr("Первый спринт задаст призрака.", "Your first sprint sets the ghost."), style = T.small, color = p.mute)
+        // the record instead, for those who'd rather chase it (#15)
+        if (s.bestSprint > 0) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { c.write { settings.update { it.copy(ghostBest = !it.ghostBest) } } }.padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text((if (s.ghostBest) "☑ " else "☐ ") + tr("Гнаться за рекордом (${s.bestSprint / 10} слов/мин)", "Chase the record (${s.bestSprint / 10} wpm)"), style = T.small, color = p.ink)
+        }
         Gap(14.dp)
         Text(tr("Сейчас в файле, слов", "Words in the file now"), style = T.small, color = p.mute); Gap(4.dp)
         NumField(from, "0", Modifier.fillMaxWidth()) { from = it }
@@ -199,7 +215,9 @@ fun SprintEnd(s: Settings, sp: Sprint?, onClose: () -> Unit, onDone: (String) ->
         }
         Gap(14.dp)
         BigButton(tr("Готово", "Done"), enabled = n > 0) {
-            val wpm10 = n * 10 / minutes; val ghost = s.bestSprint * minutes / 10; val won = s.bestSprint > 0 && n > ghost
+            // against the ghost this sprint ran with (#15), not the record
+            val pace = if (s.sprintGhost > 0) s.sprintGhost else s.bestSprint
+            val wpm10 = n * 10 / minutes; val ghost = pace * minutes / 10; val won = s.bestSprint > 0 && n > ghost
             c.write { settings.update { it.copy(sprints = it.sprints + 1, bestSprint = max(it.bestSprint, wpm10), ghostWins = it.ghostWins + if (won) 1 else 0, sprintEnds = 0,
                 lastFile = if (from > 0) typed else 0, sprintFrom = 0) }; addWords(n, kind = "sprint", minutes = minutes) }
             app.keyling.ui.SprintSound.stop(c.app)

@@ -89,8 +89,9 @@ class AppContainer(context: Context) {
         return delta
     }
 
-    suspend fun logEdit(minutes: Int) = run {
-        dao.insert(Entry(bookId = currentBook(), day = today(), at = System.currentTimeMillis(), kind = "edit", minutes = minutes))
+    /** Editing, or planning and research (#11: «plan»): time on the book with no new words, paid alike. */
+    suspend fun logEdit(minutes: Int, kind: String = "edit") = run {
+        dao.insert(Entry(bookId = currentBook(), day = today(), at = System.currentTimeMillis(), kind = kind, minutes = minutes))
         reconcile(Ability.editCoins(settings.now().pet, minutes), false, false)
     }
 
@@ -101,7 +102,7 @@ class AppContainer(context: Context) {
     /** What a sitting paid when it was logged (the norm bonus aside), so a fix can take back or add the difference. */
     private fun paid(e: Entry, pet: String): Int {
         val hour = java.time.Instant.ofEpochMilli(e.at).atZone(java.time.ZoneId.systemDefault()).hour
-        return when (e.kind) { "add", "sprint" -> Ability.wordCoins(pet, e.words, e.kind, hour); "edit" -> Ability.editCoins(pet, e.minutes); else -> 0 } +
+        return when (e.kind) { "add", "sprint" -> Ability.wordCoins(pet, e.words, e.kind, hour); "edit", "plan" -> Ability.editCoins(pet, e.minutes); else -> 0 } +
             (if (e.chapter) Ability.chapterCoins(pet) else 0)
     }
 

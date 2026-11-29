@@ -43,6 +43,7 @@ fun entryLine(e: Entry): String = when (e.kind) {
     "sprint" -> tr("Спринт: ", "Sprint: ") + words(e.words) + (if (e.minutes > 0) tr(" за ${e.minutes} мин", " in ${e.minutes} min") else "")
     "cut" -> tr("Убрано ", "Cut ") + words(-e.words)
     "edit" -> tr("Правка: ${e.minutes} мин", "Editing: ${e.minutes} min")
+    "plan" -> tr("Планирование и исследование: ${e.minutes} мин", "Planning and research: ${e.minutes} min")
     "rest" -> tr("Выходной", "Day off")
     "past" -> tr("Написано до Клавишки: ", "Before Keyling: ") + words(e.words)
     else -> "+" + words(e.words)
@@ -141,7 +142,7 @@ private fun PastDay(st: Stats, onBack: () -> Unit) {
 @Composable
 private fun EntryEdit(st: Stats, e: Entry, onBack: () -> Unit) {
     val c = LocalContext.current.container; val p = K.pal
-    val minutes = e.kind == "edit"; val hasNum = e.kind != "rest"; val canChapter = e.kind == "add" || e.kind == "sprint"
+    val minutes = e.kind == "edit" || e.kind == "plan"; val hasNum = e.kind != "rest"; val canChapter = e.kind == "add" || e.kind == "sprint"
     var text by remember(e.id) { mutableStateOf((if (minutes) e.minutes else abs(e.words)).toString()) }
     var chapter by remember(e.id) { mutableStateOf(e.chapter) }
     var sure by remember(e.id) { mutableStateOf(false) }

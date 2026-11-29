@@ -31,6 +31,9 @@ class Day(val day: Long) {
 }
 
 /** Everything the screens show, worked out from the sittings. */
+/** How many recent sprints the ghost's pace is averaged over (#15). */
+const val GHOST_OF = 5
+
 class Stats(val books: List<Book>, val entries: List<Entry>, val caught: List<Caught>, val s: Settings, val today: Long, zone: ZoneId = ZoneId.systemDefault()) {
     val days = HashMap<Long, Day>()
     val hours = IntArray(24)
@@ -44,7 +47,7 @@ class Stats(val books: List<Book>, val entries: List<Entry>, val caught: List<Ca
                 "add", "sprint" -> { if (e.words > 0) { d.words += e.words; fed += e.words; hours[h] += e.words
                     if (h < 5) { d.night = true; d.latest = max(d.latest, mins) }; if (h in 5..6) d.early = true } }
                 "cut" -> biggestCut = max(biggestCut, -e.words)
-                "edit" -> { d.edit += e.minutes; editMin += e.minutes }
+                "edit", "plan" -> { d.edit += e.minutes; editMin += e.minutes }
                 "rest" -> { d.rest = true; restDays++ }
             }
             if (e.kind == "sprint") { d.sprints++; sprintCount++ }
@@ -58,7 +61,17 @@ class Stats(val books: List<Book>, val entries: List<Entry>, val caught: List<Ca
     fun bookWeek(b: Book) = entries.filter { it.bookId == b.id && it.day > today - 7 && it.kind in setOf("add", "sprint", "cut") }.sumOf { it.words }
     fun bookDays(b: Book) = entries.filter { it.bookId == b.id && it.words > 0 }.map { it.day }.distinct().size
     fun bookChapters(b: Book) = entries.count { it.bookId == b.id && it.chapter }
-    fun bookEdit(b: Book) = entries.filter { it.bookId == b.id && it.kind == "edit" }.sumOf { it.minutes }
+    fun bookEdit(b: Book) = entries.filter { it.bookId == b.id && (it.kind == "edit" || it.kind == "plan") }.sumOf { it.minutes }
+
+    /**
+     * The ghost's pace, words a minute ×10 (#15): the average of the last [GHOST_OF] sprints, so one odd sprint
+     * (a typo in the count) doesn't set it out of reach for good; the record when the writer prefers to chase it.
+     */
+    fun ghost(): Int {
+        if (s.ghostBest) return s.bestSprint
+        val last = entries.filter { it.kind == "sprint" && it.minutes > 0 && it.words > 0 }.sortedByDescending { it.at }.take(GHOST_OF)
+        return if (last.isEmpty()) s.bestSprint else last.sumOf { it.words * 10 / it.minutes } / last.size
+    }
 
     val todayWords get() = days[today]?.words ?: 0
     private fun wrote(d: Long) = (days[d]?.words ?: 0) > 0

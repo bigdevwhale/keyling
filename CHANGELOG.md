@@ -6,6 +6,19 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.8.0] - 2026-11-29
+
+### Added
+- **Planning and research (#11).** The third tab of «What did you do?» is «No words» now: editing, or planning and research – a plot outline, notes, reading up. Logged in minutes and paid like editing; it counts in the time on the book and in the log.
+
+### Changed
+- **The ghost runs at your usual pace (#15).** Its speed is the average of your last five sprints, so one odd count no longer sets it out of reach for good; «Chase the record» in the sprint sheet brings back the best sprint. A sprint is now measured against the ghost it started with.
+
+<!-- tg
+Появилась запись «План и поиск»: план сюжета, заметки и поиск материала теперь тоже считаются работой над книгой
+Призрак в спринтах бежит в вашем обычном темпе – по последним пяти спринтам, а за рекордом можно гнаться по желанию
+-->
+
 ## [1.7.0] - 2026-11-22
 
 ### Added

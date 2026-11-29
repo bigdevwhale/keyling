@@ -250,7 +250,7 @@ fun HomeScreen(st: Stats, s: Settings, nav: Nav) {
 
     when (sheet) {
         "write", "edit" -> WriteSheet(st, s, if (sheet == "edit") 2 else 0, chapterPre, onLog = { sheet = "log"; chapterPre = false }, onClose = { sheet = null; chapterPre = false }) { n, line -> scene.dust = false; if (n > 0) scene.drop((n / 40).coerceIn(3, 14)); say(line) }
-        "sprint" -> SprintStart(s, onClose = { sheet = null }) { m, from, loud -> val ends = System.currentTimeMillis() + m * 60_000L; val ghost = max(s.bestSprint, 150)
+        "sprint" -> SprintStart(s, st.ghost(), onClose = { sheet = null }) { m, from, loud -> val ends = System.currentTimeMillis() + m * 60_000L; val ghost = max(st.ghost(), 150)
             c.write { settings.update { it.copy(sprintEnds = ends, sprintMin = m, sprintGhost = ghost, sprintFrom = from, sprintSound = loud) } }; sheet = null
             if (loud) { if (!app.keyling.ui.SprintSound.canNotify(c.app)) askNotify(); app.keyling.ui.SprintSound.start(c.app, ends, s.sw) }
             say(PERSONAS.getValue("caps").line(0)) }

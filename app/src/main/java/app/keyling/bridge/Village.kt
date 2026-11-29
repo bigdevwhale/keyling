@@ -248,7 +248,7 @@ class VillageProvider : ContentProvider() {
                     .put("color", color((look?.r?.get(3) ?: 0xC96A32).toLong()))
                     .put("aboutRu", r.aboutRu).put("aboutEn", r.aboutEn).put("rare", false))
             }
-            val writing = setOf("add", "sprint", "edit")
+            val writing = setOf("add", "sprint", "edit", "plan")
             val daysJson = JSONArray()
             entries.filter { it.kind in writing && (it.words > 0 || it.minutes > 0) }.groupBy { it.day }.toSortedMap().forEach { (d, l) ->
                 if (d > today - 400) daysJson.put(JSONObject().put("d", d).put("n", l.size).put("min", 0))
@@ -265,6 +265,7 @@ class VillageProvider : ContentProvider() {
                             "+${e.words} ${if (e.words == 1) "word" else "words"}${if (sp) " · sprint" else ""}${ch.second}$tail"
                     }
                     "edit" -> "Правка · ${e.minutes} мин$tail" to "Editing · ${e.minutes} min$tail"
+                    "plan" -> "План и поиск · ${e.minutes} мин$tail" to "Planning · ${e.minutes} min$tail"
                     "cut" -> "−${-e.words} ${ruWords(-e.words)} вычеркнуто$tail" to "−${-e.words} ${if (e.words == -1) "word" else "words"} cut$tail"
                     "rest" -> "Честный выходной" to "Honest day off"
                     else -> return@forEach
