@@ -6,6 +6,23 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.9.0] - 2026-12-04
+
+### Added
+- **The lamp (#13).** The sprint sheet has a «No limit – just light the lamp» choice: no timer and no ghost, Keyling only keeps the time. Write as long as it goes, then tap the clock and say how much came out; the lamp can also be put out without logging.
+- **When a new day begins (#12).** Workshop → «A new day begins»: at midnight or at 1–5 am. Words written before that hour count for the day before, so the goal and the streak don't break in the middle of a night's writing.
+- **Editing and planning on the week card (#17).** The shareable week shows the minutes of editing and planning under each day and in total, and a day of editing or planning keeps the streak like a rest day.
+
+### Fixed
+- **Writing past the bell (#16).** When a sprint is over the clock keeps going («+3:20 past the sprint»), and the words are counted against the whole time you wrote, or the sprint's own length if you pick it. Before, words logged half an hour into a 15-minute sprint were taken as written in 15 minutes and pushed the ghost out of reach.
+
+<!-- tg
+Лампа: сессия без таймера и призрака – пишете сколько пишется, в конце вписываете слова.
+Если писали дольше спринта, время считается дальше, и призрак больше не убегает вперёд.
+В Мастерской можно выбрать, во сколько начинается новый день – для тех, кто пишет за полночь.
+В карточке недели теперь видны правка и планирование, а такие дни не обрывают серию.
+-->
+
 ## [1.8.1] - 2026-11-29
 
 ### Fixed

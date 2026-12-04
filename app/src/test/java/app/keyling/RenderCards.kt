@@ -29,6 +29,9 @@ class RenderCards {
         val entries = (0 until 300).mapNotNull { i -> val d = today - 299 + i
             if (r.nextFloat() < .15f && i < 286) null else Entry(bookId = 1, day = d, at = LocalDate.ofEpochDay(d).atTime(20, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
                 words = 300 + r.nextInt(900), chapter = r.nextFloat() < .05f) }
+            // a day of editing and one of planning this week (#17)
+            .filter { it.day != today - 2 } + Entry(bookId = 1, day = today - 2, at = 0, kind = "edit", minutes = 95) +
+            Entry(bookId = 1, day = today - 4, at = 0, kind = "plan", minutes = 40)
         val s = Settings(book = 1, bestSprint = 280)
         val st = Stats(listOf(book), entries, emptyList(), s, today)
         val out = File(System.getProperty("render.out") ?: "build/art").apply { mkdirs() }

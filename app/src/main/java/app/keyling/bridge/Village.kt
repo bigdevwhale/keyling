@@ -211,7 +211,7 @@ class VillageProvider : ContentProvider() {
         suspend fun snapshot(ctx: Context, c: AppContainer): JSONObject {
             val st = c.stats(); val s = st.s
             val books = st.books; val entries = st.entries; val caught = st.caught
-            val today = LocalDate.now().toEpochDay()
+            val today = st.today
 
             // When each resident first got food and when it moved in: replay the sittings day by day.
             val firstDay = (entries.map { it.day } + books.map { it.created }.filter { it > 0 }).minOrNull() ?: today

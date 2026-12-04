@@ -25,9 +25,12 @@ const val CHARS_PER_WORD = 6.4f
 const val SHEET = 40000      // авторский лист, characters
 const val PAGE = 1800        // машинописная страница, characters
 
+/** The day a moment belongs to when the day begins at [start] o'clock (#12): at 1:30 with a 4 o'clock start it's still yesterday. */
+fun dayOf(ms: Long, start: Int, zone: ZoneId = ZoneId.systemDefault()): Long = Instant.ofEpochMilli(ms).atZone(zone).minusHours(start.toLong()).toLocalDate().toEpochDay()
+
 /** A day of writing, all sittings together. */
 class Day(val day: Long) {
-    var words = 0; var edit = 0; var rest = false; var chapters = 0; var night = false; var early = false; var sprints = 0; var latest = -1
+    var words = 0; var edit = 0; var plan = 0; var rest = false; var chapters = 0; var night = false; var early = false; var sprints = 0; var latest = -1
 }
 
 /** Everything the screens show, worked out from the sittings. */
@@ -47,7 +50,7 @@ class Stats(val books: List<Book>, val entries: List<Entry>, val caught: List<Ca
                 "add", "sprint" -> { if (e.words > 0) { d.words += e.words; fed += e.words; hours[h] += e.words
                     if (h < 5) { d.night = true; d.latest = max(d.latest, mins) }; if (h in 5..6) d.early = true } }
                 "cut" -> biggestCut = max(biggestCut, -e.words)
-                "edit", "plan" -> { d.edit += e.minutes; editMin += e.minutes }
+                "edit", "plan" -> { d.edit += e.minutes; editMin += e.minutes; if (e.kind == "plan") d.plan += e.minutes }
                 "rest" -> { d.rest = true; restDays++ }
             }
             if (e.kind == "sprint") { d.sprints++; sprintCount++ }
@@ -75,9 +78,10 @@ class Stats(val books: List<Book>, val entries: List<Entry>, val caught: List<Ca
 
     val todayWords get() = days[today]?.words ?: 0
     private fun wrote(d: Long) = (days[d]?.words ?: 0) > 0
-    private fun kept(d: Long) = wrote(d) || days[d]?.rest == true
+    /** A day of editing or planning keeps the chain too (#17), like a rest day, though only words add to it. */
+    private fun kept(d: Long) = wrote(d) || days[d]?.rest == true || (days[d]?.edit ?: 0) > 0
 
-    /** Writing days in a row up to today (or yesterday, if today is still empty); rest days keep the chain. */
+    /** Writing days in a row up to today (or yesterday, if today is still empty); rest, editing and planning days keep the chain. */
     val streak: Int get() {
         var d = if (kept(today)) today else today - 1; var n = 0; val spare = s.pet == "esc"; val used = HashSet<Long>()
         while (true) {

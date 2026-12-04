@@ -88,7 +88,15 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /** A running sprint: when it ends and how fast the ghost (the best sprint so far) writes. */
-class Sprint(val minutes: Int, val endsAt: Long, val ghostWpm10: Int)
+class Sprint(val minutes: Int, val endsAt: Long, val ghostWpm10: Int, at: Long = 0) {
+    /** When it began; older sprints didn't keep it. */
+    val startAt = if (at > 0) at else endsAt - minutes * 60_000L
+    /** The lamp (#13): no time limit and no ghost, just how long you wrote. */
+    val lamp get() = minutes == 0
+}
+
+/** A lamp never ends by itself. */
+const val LAMP_ENDS = Long.MAX_VALUE / 4
 
 @Composable
 fun HomeScreen(st: Stats, s: Settings, nav: Nav) {
@@ -116,8 +124,8 @@ fun HomeScreen(st: Stats, s: Settings, nav: Nav) {
     var bubbleAt by remember { mutableLongStateOf(0L) }
     var sheet by remember { mutableStateOf<String?>(null) }   // write · edit · sprint · sprintEnd · book · log
     // the sprint lives in settings, not here: leaving the screen or the app must not lose it
-    val sprint = if (s.sprintEnds > 0) Sprint(s.sprintMin, s.sprintEnds, s.sprintGhost) else null
-    fun endSprint() { app.keyling.ui.SprintSound.stop(c.app); c.write { settings.update { it.copy(sprintEnds = 0, sprintFrom = 0) } } }
+    val sprint = if (s.sprintEnds > 0) Sprint(s.sprintMin, s.sprintEnds, s.sprintGhost, s.sprintAt) else null
+    fun endSprint() { app.keyling.ui.SprintSound.stop(c.app); c.write { settings.update { it.copy(sprintEnds = 0, sprintFrom = 0, sprintAt = 0) } } }
     val notifyAsk = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
     fun askNotify() { if (android.os.Build.VERSION.SDK_INT >= 33) notifyAsk.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
     val persona = PERSONAS.getValue(s.pet)
@@ -161,7 +169,9 @@ fun HomeScreen(st: Stats, s: Settings, nav: Nav) {
         while (System.currentTimeMillis() < sp.endsAt) { delay(500); now = System.currentTimeMillis() }
         // ended while we were away: just ask how it went, without the click
         if (System.currentTimeMillis() - sp.endsAt < 5_000) c.sound.click(s.sw, "enter")
-        sheet = "sprintEnd" }
+        sheet = "sprintEnd"
+        // and the clock goes on past the bell (#16) until the words are in
+        while (true) { delay(1000); now = System.currentTimeMillis() } }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF120C0E))) {
         val density = LocalDensity.current
@@ -233,9 +243,16 @@ fun HomeScreen(st: Stats, s: Settings, nav: Nav) {
             }
             Box(Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable { sheet = "norm" }) { Ring(st.todayWords, s.norm) }
         }
-        sprint?.let { sp -> val left = max(0L, sp.endsAt - max(now, System.currentTimeMillis())) / 1000
-            val el = sp.minutes * 60 - left; val ghost = (sp.ghostWpm10 * el / 600f).roundToInt()
-            Text("⏱ ${left / 60}:${(left % 60).toString().padStart(2, '0')}  ·  " + tr("призрак уже на $ghost словах", "ghost is at $ghost words"), style = T.smallB, color = p.ink,
+        sprint?.let { sp -> val t = max(now, System.currentTimeMillis()); val left = max(0L, sp.endsAt - t) / 1000
+            fun mmss(sec: Long) = "${sec / 60}:${(sec % 60).toString().padStart(2, '0')}"
+            val line = when {
+                sp.lamp -> "🕯 " + mmss((t - sp.startAt) / 1000) + "  ·  " + tr("лампа горит", "the lamp is lit")
+                // past the bell the clock keeps going (#16): the words will be counted against the whole time
+                left == 0L -> "⏱ +" + mmss((t - sp.endsAt) / 1000) + "  ·  " + tr("сверх спринта", "past the sprint")
+                else -> { val el = sp.minutes * 60 - left; val ghost = (sp.ghostWpm10 * el / 600f).roundToInt()
+                    "⏱ " + mmss(left) + "  ·  " + tr("призрак уже на $ghost словах", "ghost is at $ghost words") }
+            }
+            Text(line, style = T.smallB, color = p.ink,
                 modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 104.dp).clip(RoundedCornerShape(20.dp)).background(p.surface).padding(horizontal = 14.dp, vertical = 7.dp)) }
 
         // three keys: sprint, write (Enter), edit
@@ -250,8 +267,8 @@ fun HomeScreen(st: Stats, s: Settings, nav: Nav) {
 
     when (sheet) {
         "write", "edit" -> WriteSheet(st, s, if (sheet == "edit") 2 else 0, chapterPre, onLog = { sheet = "log"; chapterPre = false }, onClose = { sheet = null; chapterPre = false }) { n, line -> scene.dust = false; if (n > 0) scene.drop((n / 40).coerceIn(3, 14)); say(line) }
-        "sprint" -> SprintStart(s, st.ghost(), onClose = { sheet = null }) { m, from, loud -> val ends = System.currentTimeMillis() + m * 60_000L; val ghost = max(st.ghost(), 150)
-            c.write { settings.update { it.copy(sprintEnds = ends, sprintMin = m, sprintGhost = ghost, sprintFrom = from, sprintSound = loud) } }; sheet = null
+        "sprint" -> SprintStart(s, st.ghost(), onClose = { sheet = null }) { m, from, loud -> val at = System.currentTimeMillis(); val ends = if (m > 0) at + m * 60_000L else LAMP_ENDS; val ghost = max(st.ghost(), 150)
+            c.write { settings.update { it.copy(sprintEnds = ends, sprintMin = m, sprintGhost = ghost, sprintFrom = from, sprintSound = loud, sprintAt = at) } }; sheet = null
             if (loud) { if (!app.keyling.ui.SprintSound.canNotify(c.app)) askNotify(); app.keyling.ui.SprintSound.start(c.app, ends, s.sw) }
             say(PERSONAS.getValue("caps").line(0)) }
         "norm" -> NormSheet(s) { sheet = null }

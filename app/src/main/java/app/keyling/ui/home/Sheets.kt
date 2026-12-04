@@ -51,6 +51,10 @@ import app.keyling.ui.components.Tabs
 import app.keyling.ui.theme.K
 import app.keyling.ui.theme.T
 import kotlin.math.max
+import kotlin.math.min
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import app.keyling.domain.words
 import kotlin.random.Random
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -165,17 +169,23 @@ fun SprintStart(s: Settings, ghost: Int, onClose: () -> Unit, onGo: (Int, Int, B
     var sound by remember { mutableStateOf(s.sprintSound) }
     Sheet(onClose) {
         Text(tr("Спринт", "Sprint"), style = T.h2, color = p.ink); Gap(6.dp)
-        Text(if (s.ghostBest) tr("Пишите где удобно, Клавишка засечёт время. Призрак – это ваш лучший спринт: попробуйте его обогнать.",
+        Text(if (m == 0) tr("Пишите где удобно, Клавишка засечёт время.", "Write wherever you like, Keyling keeps time.")
+            else if (s.ghostBest) tr("Пишите где удобно, Клавишка засечёт время. Призрак – это ваш лучший спринт: попробуйте его обогнать.",
                 "Write wherever you like, Keyling keeps time. The ghost is your best sprint: try to beat it.")
             else tr("Пишите где удобно, Клавишка засечёт время. Призрак пишет в вашем обычном темпе – по последним $GHOST_OF спринтам: попробуйте его обогнать.",
                 "Write wherever you like, Keyling keeps time. The ghost writes at your usual pace – your last $GHOST_OF sprints: try to beat it."), style = T.body, color = p.mute)
         Gap(14.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (v in listOf(10, 15, 25, 45)) Chip(tr("$v мин", "$v min"), m == v, Modifier.weight(1f)) { m = v } }
+        Gap(8.dp)
+        // the lamp (#13): no limit, no ghost – light it, write, and say how much when you're done
+        Chip("🕯 " + tr("Без срока – просто зажечь лампу", "No limit – just light the lamp"), m == 0, Modifier.fillMaxWidth()) { m = 0 }
         Gap(10.dp)
-        Text(if (ghost > 0) tr("Призрак пишет ${ghost / 10} слов в минуту – это ${ghost * m / 10} слов за $m минут.", "The ghost writes ${ghost / 10} words a minute: ${ghost * m / 10} in $m minutes.")
+        if (m == 0) Text(tr("Ни таймера, ни призрака: пишите сколько пишется, а когда закончите, нажмите на часы и впишите, сколько вышло. Время Клавишка засечёт сама.",
+            "No timer, no ghost: write as long as it goes, then tap the clock and say how much came out. Keyling keeps the time."), style = T.small, color = p.mute)
+        else Text(if (ghost > 0) tr("Призрак пишет ${ghost / 10} слов в минуту – это ${ghost * m / 10} слов за $m минут.", "The ghost writes ${ghost / 10} words a minute: ${ghost * m / 10} in $m minutes.")
             else tr("Первый спринт задаст призрака.", "Your first sprint sets the ghost."), style = T.small, color = p.mute)
         // the record instead, for those who'd rather chase it (#15)
-        if (s.bestSprint > 0) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { c.write { settings.update { it.copy(ghostBest = !it.ghostBest) } } }.padding(vertical = 6.dp),
+        if (s.bestSprint > 0 && m > 0) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { c.write { settings.update { it.copy(ghostBest = !it.ghostBest) } } }.padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text((if (s.ghostBest) "☑ " else "☐ ") + tr("Гнаться за рекордом (${s.bestSprint / 10} слов/мин)", "Chase the record (${s.bestSprint / 10} wpm)"), style = T.small, color = p.ink)
         }
@@ -183,30 +193,50 @@ fun SprintStart(s: Settings, ghost: Int, onClose: () -> Unit, onGo: (Int, Int, B
         Text(tr("Сейчас в файле, слов", "Words in the file now"), style = T.small, color = p.mute); Gap(4.dp)
         NumField(from, "0", Modifier.fillMaxWidth()) { from = it }
         Gap(4.dp)
-        Text(tr("Можно не заполнять. Если вписать, после спринта хватит ввести, сколько стало, – разницу Клавишка посчитает сама.",
-            "Optional. If you fill it in, after the sprint just type how many there are – Keyling works out the difference."), style = T.tiny, color = p.mute)
+        Text(tr("Можно не заполнять. Если вписать, в конце хватит ввести, сколько стало, – разницу Клавишка посчитает сама.",
+            "Optional. If you fill it in, at the end just type how many there are – Keyling works out the difference."), style = T.tiny, color = p.mute)
         Gap(12.dp)
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { sound = !sound }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(tr("Стук клавиш во время спринта", "Keys clattering during the sprint"), style = T.bodyB, color = p.ink)
+                Text(tr("Стук клавиш, пока идёт время", "Keys clattering while the clock runs"), style = T.bodyB, color = p.ink)
                 Text(tr("Играет и когда пишете в другом приложении", "Plays while you write in another app too"), style = T.small, color = p.mute)
             }
             KSwitch(sound) { sound = it }
         }
-        Gap(14.dp); BigButton(tr("Начать", "Start")) { onGo(m, from.toIntOrNull()?.coerceAtLeast(0) ?: 0, sound) }
+        Gap(14.dp); BigButton(if (m == 0) tr("Зажечь лампу", "Light the lamp") else tr("Начать", "Start")) { onGo(m, from.toIntOrNull()?.coerceAtLeast(0) ?: 0, sound) }
     }
 }
 
 @Composable
 fun SprintEnd(s: Settings, sp: Sprint?, onClose: () -> Unit, onDone: (String) -> Unit) {
     val c = LocalContext.current.container; val p = K.pal; var text by remember { mutableStateOf("") }
-    val minutes = sp?.let { max(1, ((System.currentTimeMillis() - (it.endsAt - it.minutes * 60_000L)) / 60_000L).toInt().coerceAtMost(it.minutes)) } ?: 15
+    // the clock goes on while the sheet is open: one often finishes the sentence first
+    var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(5_000); tick = System.currentTimeMillis() } }
+    val planned = sp?.minutes ?: 15
+    val elapsed = sp?.let { max(1, ((tick - it.startAt) / 60_000L).toInt()) } ?: 15
+    val lamp = sp?.lamp == true
+    // written on past the bell (#16): count the whole time, unless the phone just lay there for hours
+    val over = !lamp && elapsed > planned
+    var whole by remember { mutableStateOf<Boolean?>(null) }
+    val useWhole = whole ?: (elapsed <= planned * 3)
+    val minutes = when { lamp -> elapsed; over && useWhole -> elapsed; else -> min(elapsed, planned) }
     val from = s.sprintFrom
     val typed = text.toIntOrNull() ?: 0
     // with a start count, the field holds the file's words now and the sprint is the difference
     val n = if (from > 0) typed - from else typed
     Sheet(onClose) {
-        Text(if (from > 0) tr("Сколько слов в файле сейчас?", "How many words in the file now?") else tr("Сколько написано за спринт?", "How much did you write?"), style = T.h2, color = p.ink); Gap(12.dp)
+        Text(if (from > 0) tr("Сколько слов в файле сейчас?", "How many words in the file now?") else if (lamp) tr("Сколько написано при лампе?", "How much did you write by the lamp?")
+            else tr("Сколько написано за спринт?", "How much did you write?"), style = T.h2, color = p.ink); Gap(12.dp)
+        if (over) {
+            Text(tr("Спринт был на $planned мин, а прошло уже $elapsed. Сколько времени вы писали?", "The sprint was $planned min, and $elapsed have gone by. How long did you write?"), style = T.small, color = p.mute)
+            Gap(8.dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip(tr("$elapsed мин – всё время", "$elapsed min – all of it"), useWhole, Modifier.weight(1f)) { whole = true }
+                Chip(tr("$planned мин", "$planned min"), !useWhole, Modifier.weight(1f)) { whole = false }
+            }
+            Gap(10.dp)
+        }
         NumField(text, if (from > 0) tr("Было ${fmt(from)}", "Was ${fmt(from)}") else tr("Слов за $minutes мин", "Words in $minutes min"), Modifier.fillMaxWidth()) { text = it }
         if (from > 0 && text.isNotEmpty()) {
             Gap(6.dp)
@@ -215,15 +245,26 @@ fun SprintEnd(s: Settings, sp: Sprint?, onClose: () -> Unit, onDone: (String) ->
         }
         Gap(14.dp)
         BigButton(tr("Готово", "Done"), enabled = n > 0) {
+            if (lamp) {
+                c.write { settings.update { it.copy(sprintEnds = 0, sprintFrom = 0, sprintAt = 0, lastFile = if (from > 0) typed else 0) }; addWords(n, minutes = minutes) }
+                app.keyling.ui.SprintSound.stop(c.app)
+                onDone(tr("Лампа погашена: ${words(n)} за $minutes мин.", "The lamp is out: ${words(n)} in $minutes min.")); onClose(); return@BigButton
+            }
             // against the ghost this sprint ran with (#15), not the record
             val pace = if (s.sprintGhost > 0) s.sprintGhost else s.bestSprint
             val wpm10 = n * 10 / minutes; val ghost = pace * minutes / 10; val won = s.bestSprint > 0 && n > ghost
             c.write { settings.update { it.copy(sprints = it.sprints + 1, bestSprint = max(it.bestSprint, wpm10), ghostWins = it.ghostWins + if (won) 1 else 0, sprintEnds = 0,
-                lastFile = if (from > 0) typed else 0, sprintFrom = 0) }; addWords(n, kind = "sprint", minutes = minutes) }
+                lastFile = if (from > 0) typed else 0, sprintFrom = 0, sprintAt = 0) }; addWords(n, kind = "sprint", minutes = minutes) }
             app.keyling.ui.SprintSound.stop(c.app)
             onDone(if (won) tr("Призрак обогнан на ${n - ghost} слов! Горлан поёт.", "You beat the ghost by ${n - ghost} words! Shouter sings.") else if (s.bestSprint == 0) tr("Призрак родился. Теперь есть кого догонять.", "The ghost is born. Now there's someone to chase.")
                 else tr("Призрак был на ${ghost - n} слов впереди. В следующий раз!", "The ghost was ${ghost - n} words ahead. Next time!"))
             onClose()
+        }
+        if (lamp) {
+            Gap(6.dp)
+            Text(tr("Погасить без записи", "Put it out without logging"), style = T.bodyB, color = p.mute, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                c.write { settings.update { it.copy(sprintEnds = 0, sprintFrom = 0, sprintAt = 0) } }; app.keyling.ui.SprintSound.stop(c.app); onClose() }.padding(vertical = 10.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }

@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import app.keyling.domain.dayOf
 import kotlin.math.max
 
 /** What a sitting earned, for the toast and the pet's reaction. */
@@ -46,9 +47,13 @@ class AppContainer(context: Context) {
 
     fun write(block: suspend AppContainer.() -> Unit) { scope.launch { block() } }
 
-    fun today(): Long = LocalDate.now().toEpochDay()
+    /** The hour the day begins (#12), kept from the settings so [today] needn't wait for them. */
+    @Volatile var dayStart = 0
+    init { scope.launch { settings.settings.collect { dayStart = it.dayStart } } }
 
-    suspend fun stats(): Stats = Stats(dao.bookList(), dao.entryList(), dao.caughtList(), settings.now(), today())
+    fun today(): Long = dayOf(System.currentTimeMillis(), dayStart)
+
+    suspend fun stats(): Stats { val s = settings.now(); return Stats(dao.bookList(), dao.entryList(), dao.caughtList(), s, dayOf(System.currentTimeMillis(), s.dayStart)) }
 
     /** Makes sure there is a book to write in, and returns its id. */
     suspend fun currentBook(): Long {
@@ -62,7 +67,7 @@ class AppContainer(context: Context) {
     /** Logs written words (feeds the pet, pays буквицы), or a decrease as a cut. */
     suspend fun addWords(n: Int, chapter: Boolean = false, kind: String = "add", minutes: Int = 0): Reward {
         val book = currentBook(); val before = stats(); val s = settings.now()
-        val day = today(); val now = System.currentTimeMillis()
+        val now = System.currentTimeMillis(); val day = dayOf(now, s.dayStart)
         if (n < 0) { dao.insert(Entry(bookId = book, day = day, at = now, kind = "cut", words = n)); return reconcile(0, false, false) }
         dao.insert(Entry(bookId = book, day = day, at = now, kind = kind, words = n, minutes = minutes, chapter = chapter))
         val goal = Ability.normAt(s.pet, s.norm)

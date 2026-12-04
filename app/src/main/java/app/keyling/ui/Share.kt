@@ -139,6 +139,9 @@ object Share {
     private fun Canvas.facts(f: Fonts, items: List<Pair<String, String>>, y: Float, sub: Int) =
         items.forEachIndexed { i, (v, l) -> val x = 80f + i * 320f; text(v, x, y, 64f, f.interB, 0xFFFFFFFF.toInt()); text(l, x, y + 44, 28f, f.inter, sub) }
 
+    /** Minutes as «1 ч 20 мин» or «40 мин». */
+    private fun hm(m: Int) = if (m >= 60) tr("${m / 60} ч" + (if (m % 60 > 0) " ${m % 60} мин" else ""), "${m / 60} h" + (if (m % 60 > 0) " ${m % 60} min" else "")) else tr("$m мин", "$m min")
+
     private val MONTHS_RU = listOf("январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь")
     private val MONTHS_EN = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
     private val ru get() = app.keyling.domain.Lang.ru
@@ -159,6 +162,8 @@ object Share {
     fun week(ctx: Context, st: Stats): Card {
         val f = Fonts(ctx); val (bmp, c) = base(0xFF3A2A44.toInt(), 0xFF140E1A.toInt())
         val days = (6 downTo 0).map { st.days[st.today - it]?.words ?: 0 }; val sum = days.sum(); val top = days.max().coerceAtLeast(1)
+        val edits = (6 downTo 0).map { st.days[st.today - it]?.edit ?: 0 }
+        val plans = (6 downTo 0).sumOf { st.days[st.today - it]?.plan ?: 0 }; val polish = edits.sum() - plans
         val loc = if (ru) java.util.Locale("ru") else java.util.Locale.UK
         val names = (6 downTo 0).map { java.time.LocalDate.ofEpochDay(st.today - it).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, loc) }
         c.kicker(f, tr("Моя неделя письма", "My writing week"), 0xFFD8C8F0.toInt())
@@ -167,8 +172,12 @@ object Share {
         val bw = (W - 160f - 48f) / 7
         names.forEachIndexed { i, n -> val x = 80f + i * (bw + 8) + bw / 2
             c.text(n, x, 1030f, 32f, f.inter, 0xFFB8A8D8.toInt(), center = true)
-            c.text(fmt(days[i]), x, 980f - 440f * days[i] / top - 14, 28f, f.interB, 0xFFFFFFFF.toInt(), center = true) }
-        c.text(tr("Серия: ${st.streak} дн. подряд", "Streak: ${st.streak} days"), 80f, 1140f, 40f, f.interB, 0xFFFFD27A.toInt())
+            // a day of editing or planning isn't an idle one (#17)
+            if (edits[i] > 0) c.text(tr("✎ ${edits[i]} мин", "✎ ${edits[i]} min"), x, 1074f, 26f, f.interB, 0xFFD8C8F0.toInt(), center = true)
+            if (days[i] > 0 || edits[i] == 0) c.text(fmt(days[i]), x, 980f - 440f * days[i] / top - 14, 28f, f.interB, 0xFFFFFFFF.toInt(), center = true) }
+        c.text(tr("Серия: ${st.streak} дн. подряд", "Streak: ${st.streak} days"), 80f, 1150f, 40f, f.interB, 0xFFFFD27A.toInt())
+        val more = listOfNotNull(polish.takeIf { it > 0 }?.let { tr("правка ${hm(it)}", "editing ${hm(it)}") }, plans.takeIf { it > 0 }?.let { tr("планирование ${hm(it)}", "planning ${hm(it)}") })
+        if (more.isNotEmpty()) c.text("✎ " + more.joinToString(" · "), 80f, 1206f, 34f, f.inter, 0xFFD8C8F0.toInt())
         c.footer(f); return Card(bmp, tr("Неделя письма: ${fmt(sum)} слов", "My writing week: ${fmt(sum)} words"))
     }
 

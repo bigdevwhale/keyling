@@ -40,6 +40,8 @@ data class Settings(
     val lastFile: Int = 0,               // words in the file at the end of the last sprint, offered as the next start
     val sprintSound: Boolean = false,    // keys clatter in the background during a sprint
     val ghostBest: Boolean = false,      // the ghost runs at the record instead of the last sprints' average (#15)
+    val sprintAt: Long = 0,              // when the running sprint or lamp began, epoch ms (#13, #16)
+    val dayStart: Int = 0,               // the hour a new day begins, 0–5 (#12): writing past midnight counts for the day before
 ) {
     fun json(): JSONObject = JSONObject().apply {
         put("theme", theme); put("unit", unit); put("norm", norm); put("yearGoal", yearGoal); put("book", book); put("pet", pet)
@@ -47,7 +49,7 @@ data class Settings(
         put("coins", coins); put("owned", JSONArray(owned.toList())); put("claimed", JSONArray(claimed.toList())); put("pets", pets)
         put("bestSprint", bestSprint); put("ghostBest", ghostBest); put("ghostWins", ghostWins); put("sprints", sprints); put("onboarded", onboarded); put("movedHint", movedHint)
         put("sprintEnds", sprintEnds); put("sprintMin", sprintMin); put("sprintGhost", sprintGhost)
-        put("sprintFrom", sprintFrom); put("lastFile", lastFile); put("sprintSound", sprintSound)
+        put("sprintFrom", sprintFrom); put("lastFile", lastFile); put("sprintSound", sprintSound); put("sprintAt", sprintAt); put("dayStart", dayStart)
         put("pos", JSONObject().apply { pos.forEach { (k, v) -> put(k, JSONArray(listOf(v.first, v.second))) } })
     }
 
@@ -62,7 +64,8 @@ data class Settings(
                 j.optBoolean("onboarded"),
                 j.optJSONObject("pos")?.let { o -> o.keys().asSequence().associateWith { k -> o.getJSONArray(k).let { it.getInt(0) to it.getInt(1) } } } ?: emptyMap(),
                 j.optBoolean("movedHint"), j.optLong("sprintEnds"), j.optInt("sprintMin"), j.optInt("sprintGhost"),
-                j.optInt("sprintFrom"), j.optInt("lastFile"), j.optBoolean("sprintSound"), ghostBest = j.optBoolean("ghostBest"))
+                j.optInt("sprintFrom"), j.optInt("lastFile"), j.optBoolean("sprintSound"), ghostBest = j.optBoolean("ghostBest"),
+                sprintAt = j.optLong("sprintAt"), dayStart = j.optInt("dayStart").coerceIn(0, 5))
         }
     }
 }

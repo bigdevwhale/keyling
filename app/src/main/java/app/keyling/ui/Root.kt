@@ -65,7 +65,7 @@ fun Root(s: Settings) {
     val books by c.dao.books().collectAsState(initial = emptyList())
     val entries by c.dao.entries().collectAsState(initial = emptyList())
     val caught by c.dao.caught().collectAsState(initial = emptyList())
-    val stats = remember(books, entries, caught, s) { Stats(books, entries, caught, s, c.today()) }
+    val stats = remember(books, entries, caught, s) { Stats(books, entries, caught, s, app.keyling.domain.dayOf(System.currentTimeMillis(), s.dayStart)) }
     val nav = remember { Nav().apply { tab = Start.tab; resident = Start.resident; homeSheet = Start.sheet; Start.sheet = null } }
     Click.sw = s.sw
     var note by remember { mutableStateOf<String?>(null) }

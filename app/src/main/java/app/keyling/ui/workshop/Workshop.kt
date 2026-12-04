@@ -348,6 +348,17 @@ private fun SettingsSheet(s: Settings, onClose: () -> Unit) {
                 t.toIntOrNull()?.takeIf { it in 50..20000 }?.let { v -> c.write { settings.update { it.copy(norm = v) } } } }
             Keycap(Modifier.size(48.dp), onClick = { c.write { settings.update { it.copy(norm = (it.norm + 100).coerceAtMost(10000)) } } }) { Text("+", style = T.btn, color = p.kLeg) }
         }
+        // for those who write past midnight (#12)
+        Sec(tr("Новый день начинается", "A new day begins"))
+        for (row in listOf(listOf(0, 1, 2), listOf(3, 4, 5))) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (h in row) Chip(if (h == 0) tr("в полночь", "at midnight") else tr("в $h:00", "at $h am"), s.dayStart == h, Modifier.weight(1f)) {
+                    c.dayStart = h; c.write { settings.update { it.copy(dayStart = h) }; reconcile(0, false, false) } }
+            }
+            Gap(8.dp)
+        }
+        Text(tr("Слова, написанные до этого часа, засчитываются вчерашнему дню – норма и серия не обрываются в полночь.",
+            "Words written before this hour count for the day before, so the goal and the streak don't break at midnight."), style = T.small, color = p.mute)
         Sec(tr("Звук клавиш", "Key sounds"))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(tr("Включён", "On"), s.sound, Modifier.weight(1f)) { c.write { settings.update { it.copy(sound = true) } } }
