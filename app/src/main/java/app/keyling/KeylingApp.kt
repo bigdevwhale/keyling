@@ -87,6 +87,23 @@ class AppContainer(context: Context) {
         return reconcile(0, false, false)
     }
 
+    /**
+     * The book's total as it stood at the end of an earlier [day] (#18): the difference from what was logged up to
+     * that day goes in on that day, as words added or cut; later days stay as they were.
+     */
+    suspend fun setTotalOnDay(day: Long, total: Int): Int {
+        val book = currentBook(); val st = stats(); val b = st.books.first { it.id == book }
+        val upTo = b.startWords + st.entries.filter { it.bookId == b.id && it.day <= day && it.kind in setOf("add", "sprint", "cut", "past") }.sumOf { it.words }
+        val delta = total - upTo
+        if (delta != 0) {
+            val at = LocalDate.ofEpochDay(day).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            dao.insert(Entry(bookId = book, day = day, at = at, kind = if (delta > 0) "add" else "cut", words = delta))
+            reconcile(0, false, false)
+        }
+        return delta
+    }
+
+
     suspend fun setTotal(total: Int): Int {
         val book = currentBook(); val st = stats(); val b = st.books.first { it.id == book }
         val delta = total - st.bookWords(b)

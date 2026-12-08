@@ -229,7 +229,7 @@ object Share {
         st.yearDays.forEachIndexed { i, w -> val idx = i + off; val x = 80f + (idx / 7) * cell; val y = 560f + (idx % 7) * cell * 1.9f
             val lv = when { i > st.dayOfYear || w == 0 -> 0; w < 500 -> 1; w < 900 -> 2; w < 1500 -> 3; else -> 4 }
             c.drawRoundRect(RectF(x, y, x + cell - 3, y + cell * 1.9f - 4), 4f, 4f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = heat[lv] }) }
-        c.facts(f, listOf(fmt(st.yearTotal) to tr("слов", "words"), "${st.longest.first}" to tr("рекорд серии", "best streak"), fmt(st.avgPerDay) to tr("в день письма", "per writing day")), 1060f, 0xFF9AA6C8.toInt())
+        c.facts(f, listOf(fmt(st.yearTotal) to tr("слов", "words"), "${st.longest.first}" to tr("рекорд серии", "best streak"), fmt(st.avgPerDay) to tr("в среднем за день письма", "a writing day on average")), 1060f, 0xFF9AA6C8.toInt())
         c.footer(f); return Card(bmp, tr("${st.activeDays} дней с письмом в ${st.year}", "${st.activeDays} writing days in ${st.year}"))
     }
 

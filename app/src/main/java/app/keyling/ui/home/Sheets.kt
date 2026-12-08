@@ -341,6 +341,28 @@ fun BookSheet(st: Stats, s: Settings, onClose: () -> Unit) {
                 c.write { dao.update(book.copy(status = "done", finished = today())); reconcile(100, false, false); news.tryEmit(tr("Конец! Книга переплетена · +100 буквиц", "The End! The book is bound · +100 coins")) }; onClose() }
             else if (book != null) Chip(tr("Новая редакция", "New draft"), false, Modifier.weight(1f)) { c.write { dao.update(book.copy(status = "active", drafts = book.drafts + 1, finished = 0)); reconcile(0, false, false) }; onClose() }
         }
+        // a book can go for good (#19), asked twice: its words leave the totals with it
+        if (book != null) {
+            var sure by remember(book.id) { mutableStateOf(false) }
+            Gap(18.dp)
+            if (!sure) Text(tr("Удалить эту книгу…", "Delete this book…"), style = T.small, color = p.mute,
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { sure = true }.padding(vertical = 8.dp))
+            else {
+                Text(tr("Удалить «%s» вместе со всеми записями? Её слова уйдут и из итогов. Вернуть не получится.", "Delete “%s” with all its entries? Its words leave the totals too. This can't be undone.").format(book.title), style = T.small, color = p.ink)
+                Gap(8.dp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip(tr("Оставить", "Keep it"), false, Modifier.weight(1f)) { sure = false }
+                    Chip(tr("Удалить", "Delete"), false, Modifier.weight(1f)) {
+                        c.write {
+                            dao.deleteEntriesOf(book.id); dao.deleteBook(book.id)
+                            val next = dao.bookList().let { all -> all.firstOrNull { it.status == "active" } ?: all.firstOrNull() }
+                            if (next != null) settings.update { it.copy(book = next.id) } else currentBook()
+                            reconcile(0, false, false)
+                        }; onClose()
+                    }
+                }
+            }
+        }
     }
 }
 

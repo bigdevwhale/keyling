@@ -6,6 +6,21 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.10.0] - 2026-12-08
+
+### Added
+- **The book's total for an earlier day (#18):** «Log an earlier day» has «Added» and «Book total»; the total as it stood that evening puts the difference on that day, later days stay as they were.
+- **Delete a book (#19):** at the bottom of «The book on the desk», asked twice; its entries go with it and another book takes the desk.
+
+### Changed
+- **A clearer average (#20, #21):** «words per writing day» in the totals now reads «average on a day you wrote».
+
+<!-- tg
+В записи за прошлый день можно ввести, сколько всего было в книге к вечеру, – Клавишка сама посчитает прибавку
+Книгу можно удалить: внизу «Книги на столе», с переспросом
+В итогах понятнее подписано среднее: «в среднем за день, когда писали»
+-->
+
 ## [1.9.0] - 2026-12-04
 
 ### Added

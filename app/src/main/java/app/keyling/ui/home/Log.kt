@@ -27,6 +27,7 @@ import androidx.compose.foundation.background
 import app.keyling.container
 import app.keyling.data.Entry
 import app.keyling.domain.Stats
+import app.keyling.domain.fmt
 import app.keyling.domain.fmtDay
 import app.keyling.domain.tr
 import app.keyling.domain.words
@@ -116,12 +117,30 @@ private fun PastDay(st: Stats, onBack: () -> Unit) {
         Chip(if (other) fmtDay(day) else tr("Другой день…", "Another day…"), other) { picking = true }
     }
     Gap(14.dp)
-    Text(tr("Слов", "Words"), style = T.small, color = p.mute)
-    Gap(4.dp); NumField(text, "0", Modifier.fillMaxWidth()) { text = it }; Gap(10.dp)
-    Text(tr("Слова засчитаются в тот день – в серию, календарь и графики. Буквицы за прошлые дни не начисляются.", "The words count for that day – the streak, the calendar and the charts. Earlier days pay no coins."),
-        style = T.small, color = p.mute, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.surface2).padding(12.dp))
-    Gap(14.dp)
-    BigButton(tr("Записать", "Log"), enabled = n > 0) { c.write { addOnDay(day, n) }; onBack() }
+    // as on today's card: the words added, or the book's total as it stood that evening (#18)
+    var mode by remember { mutableIntStateOf(0) }
+    app.keyling.ui.components.Tabs(listOf(tr("Прибавилось", "Added"), tr("Всего в книге", "Book total")), mode) { mode = it; text = "" }
+    Gap(10.dp)
+    val book = st.books.firstOrNull { it.id == st.s.book } ?: st.books.firstOrNull()
+    val then = book?.let { b -> b.startWords + st.entries.filter { it.bookId == b.id && it.day <= day && it.kind in setOf("add", "sprint", "cut", "past") }.sumOf { it.words } } ?: 0
+    if (mode == 0) {
+        Text(tr("Слов", "Words"), style = T.small, color = p.mute)
+        Gap(4.dp); NumField(text, "0", Modifier.fillMaxWidth()) { text = it }; Gap(10.dp)
+        Text(tr("Слова засчитаются в тот день – в серию, календарь и графики. Буквицы за прошлые дни не начисляются.", "The words count for that day – the streak, the calendar and the charts. Earlier days pay no coins."),
+            style = T.small, color = p.mute, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.surface2).padding(12.dp))
+        Gap(14.dp)
+        BigButton(tr("Записать", "Log"), enabled = n > 0) { c.write { addOnDay(day, n) }; onBack() }
+    } else {
+        Text(tr("Слов в книге к концу того дня", "Words in the book by the end of that day"), style = T.small, color = p.mute)
+        Gap(4.dp); NumField(text, tr("Сейчас записано ${fmt(then)}", "Logged so far ${fmt(then)}"), Modifier.fillMaxWidth()) { text = it }; Gap(10.dp)
+        val d = n - then
+        Text(if (n > 0 && d != 0) (if (d > 0) tr("В тот день прибавится ${fmt(d)} слов.", "That day gains ${fmt(d)} words.") else tr("В тот день запишется сокращение на ${fmt(-d)} слов.", "That day gets a cut of ${fmt(-d)} words."))
+                + tr(" Следующие дни останутся как были. Буквицы за прошлые дни не начисляются.", " Later days stay as they were. Earlier days pay no coins.")
+            else tr("Введите итог из Word или Google Docs на тот вечер – Клавишка сама посчитает, сколько прибавилось в тот день.", "Type the total from Word or Google Docs as it was that evening – Keyling works out what that day added."),
+            style = T.small, color = p.mute, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.surface2).padding(12.dp))
+        Gap(14.dp)
+        BigButton(tr("Учесть", "Count it"), enabled = n > 0 && d != 0) { c.write { setTotalOnDay(day, n) }; onBack() }
+    }
     Spacer(Modifier.height(4.dp))
     if (picking) {
         val zone = java.time.ZoneOffset.UTC

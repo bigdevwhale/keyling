@@ -164,7 +164,7 @@ private fun Year(st: Stats, s: Settings, onGoal: () -> Unit) {
         Text(tr("Среднее за все недели: например, все четверги, когда вы писали.", "Over all weeks: every Thursday you wrote, say."), style = T.small, color = p.mute, modifier = Modifier.padding(top = 8.dp)) } }
     Sec(tr("Всего за год", "This year"))
     val items = listOf(fmt(st.yearTotal) to tr("слов", "words"), String.format("%.1f", st.yearTotal * CHARS_PER_WORD / SHEET) to tr("авторских листов", "author's sheets"),
-        "${st.activeDays}" to tr("дней с письмом", "writing days"), fmt(st.avgPerDay) to tr("слов в день письма", "words per writing day"),
+        "${st.activeDays}" to tr("дней с письмом", "writing days"), fmt(st.avgPerDay) to tr("в среднем за день, когда писали", "average on a day you wrote"),
         "${st.editMin / 60}" to tr("часов правки", "hours of editing"), "${st.sprintCount}" to tr("спринтов", "sprints"),
         fmt((st.yearTotal * CHARS_PER_WORD / PAGE).toInt()) to tr("страниц", "pages"), "${st.chapters}" to tr("глав закончено", "chapters done"), "${st.caught.size}" to tr("бесов поймано", "bugs caught"))
     for (row in items.chunked(3)) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for ((v, l) in row) Card(Modifier.weight(1f), pad = 12.dp) { Column { Text(v, style = T.num, color = p.ink); Text(l, style = T.tiny, color = p.mute) } } }; Gap(8.dp) }
