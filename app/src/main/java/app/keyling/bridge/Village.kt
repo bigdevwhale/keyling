@@ -167,7 +167,7 @@ class VillageProvider : ContentProvider() {
                 }
                 name == "desk_bg" -> {
                     val s = runBlocking { c.settings.now() }; val set = CapSets.of(s.caps)
-                    val decor = Decor(s.desk, s.mug, s.plant, s.lamp, s.mascot); val custom = Mug.load(ctx)
+                    val decor = Decor(s.desk, s.mug, s.plant, s.lamp, s.mascot, s.extras); val custom = Mug.load(ctx)
                     val wear = runBlocking { c.stats().activeDays }
                     val out = Buf(Desk.W, Desk.H, Desk.S)
                     out.copyFrom(c.art.bg(decor, set, custom))

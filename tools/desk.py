@@ -31,8 +31,12 @@ FIT = {
     "notebook": (100, 104), "notes": (32, 32), "eraser": (20, 11),
     "mug_heart": (38, 38), "mug_enamel": (40, 36), "mug_glass": (34, 48), "mug_thermo": (18, 48), "mug_custom": (36, 42),
     "plant_cactus": (32, 46), "plant_succulent": (32, 34), "plant_monstera": (46, 46),
-    "lamp_banker": (56, 36),
-    "mascot_cat": (40, 22), "mascot_candle": (30, 26), "mascot_globe": (24, 36),
+    # The cat and the banker's lamp were too small next to the mug (#22): now they're the size they'd be on a real desk.
+    "lamp_banker": (78, 50), "lamp_anglepoise": (52, 60), "lamp_mushroom": (44, 50),
+    "mascot_cat": (64, 36), "mascot_candle": (32, 28), "mascot_globe": (26, 40), "mascot_duck": (30, 30),
+    "mug_coffee": (44, 32),
+    # Small things (#22): any number of each can stand on the desk.
+    "thing_pen": (40, 40), "thing_notebook": (32, 40), "thing_pencils": (30, 46), "thing_inkwell": (30, 36),
 }
 
 
@@ -80,6 +84,9 @@ def spots(name, sp):
         top = np.zeros_like(a)
         top[: int(h * 0.45)] = True
         tea = a & top & (L < 0.32) & (rgb[..., 0] > rgb[..., 2])
+        if name == "mug_coffee":
+            # The foam on the coffee: light warm brown, at the top of the cup.
+            tea = a & top & (rgb[..., 0] > rgb[..., 1] + 20) & (rgb[..., 1] > rgb[..., 2] + 10) & (L > 0.3) & (L < 0.75)
         if name == "mug_glass":
             # Tea in a glass is amber, not dark; the dark bits up there are the spoon's outline.
             tea = a & top & (rgb[..., 0] > 150) & (rgb[..., 1] > 50) & (rgb[..., 1] < 150) & (rgb[..., 2] < 70)

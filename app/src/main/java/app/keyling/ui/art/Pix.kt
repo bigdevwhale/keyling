@@ -89,6 +89,21 @@ class Buf(val w: Int, val h: Int, val s: Int = 1) {
             for (i in 0 until tw) { val c = o.d[sy * o.pw + i * o.s / s]; val a = (c ushr 24) / 255f * alpha; if (a > 0f) px(x + i, yy, c, a) } }
     }
 
+    /**
+     * [o] scaled by [k], its foot's middle at art pixel ([cx], [bottom]): a thing fitted to a card. Bilinear on
+     * premultiplied colour, so edges stay soft and nothing turns blocky either way.
+     */
+    fun blitScaled(o: Buf, k: Float, cx: Int, bottom: Int) {
+        val tw = (o.pw * k).toInt(); val th = (o.ph * k).toInt(); val x0 = cx * s - tw / 2; val y0 = bottom * s - th
+        fun at(x: Int, y: Int) = o.d[y.coerceIn(0, o.ph - 1) * o.pw + x.coerceIn(0, o.pw - 1)]
+        for (j in 0 until th) { val fy = (j + .5f) / k - .5f; val y = kotlin.math.floor(fy).toInt(); val ty = fy - y
+            for (i in 0 until tw) { val fx = (i + .5f) / k - .5f; val x = kotlin.math.floor(fx).toInt(); val tx = fx - x
+                var a = 0f; var r = 0f; var g = 0f; var bl = 0f
+                for ((c, w) in arrayOf(at(x, y) to (1 - tx) * (1 - ty), at(x + 1, y) to tx * (1 - ty), at(x, y + 1) to (1 - tx) * ty, at(x + 1, y + 1) to tx * ty)) {
+                    val ca = (c ushr 24) / 255f * w; a += ca; r += ch(c, 16) * ca; g += ch(c, 8) * ca; bl += ch(c, 0) * ca }
+                if (a > .02f) px(x0 + i, y0 + j, OPAQUE or ((r / a).toInt().coerceIn(0, 255) shl 16) or ((g / a).toInt().coerceIn(0, 255) shl 8) or (bl / a).toInt().coerceIn(0, 255), min(1f, a)) } }
+    }
+
     fun toBitmap(): Bitmap = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888).also { it.setPixels(d, 0, pw, 0, 0, pw, ph) }
 
     companion object {

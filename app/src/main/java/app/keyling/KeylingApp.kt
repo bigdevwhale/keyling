@@ -170,7 +170,7 @@ class KeylingApp : Application() {
         // Build the desk while the window is still opening, so it's there on the first frame: its three pieces
         // side by side, each on its own core. The desk screen waits for these rather than building them again.
         container.scope.launch(Dispatchers.Default) { runCatching {
-            val s = container.settings.now(); val set = CapSets.of(s.caps); val decor = Decor(s.desk, s.mug, s.plant, s.lamp, s.mascot)
+            val s = container.settings.now(); val set = CapSets.of(s.caps); val decor = Decor(s.desk, s.mug, s.plant, s.lamp, s.mascot, s.extras)
             val custom = Mug.load(this@KeylingApp)
             launch { runCatching { container.art.bg(decor, set, custom) } }
             launch { runCatching { container.art.sprites(decor, custom) } }

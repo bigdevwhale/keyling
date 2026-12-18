@@ -132,10 +132,15 @@ object Shop {
     val items = listOf(
         Item("desk", "oak", "Дуб", "Oak", 0), Item("desk", "walnut", "Тёмный орех", "Dark walnut", 120), Item("desk", "white", "Белёное дерево", "Whitewashed", 150), Item("desk", "baize", "Зелёное сукно", "Green baize", 200),
         Item("mug", "heart", "Кружка с сердцем", "Heart mug", 0), Item("mug", "enamel", "Эмалированная", "Enamel mug", 60), Item("mug", "glass", "Стакан в подстаканнике", "Tea glass in a holder", 120),
-        Item("mug", "thermo", "Термокружка", "Travel mug", 80), Item("mug", "custom", "Своя кружка", "Your own mug", 0),
+        Item("mug", "thermo", "Термокружка", "Travel mug", 80), Item("mug", "coffee", "Чашка капучино", "Cappuccino cup", 70), Item("mug", "custom", "Своя кружка", "Your own mug", 0),
         Item("plant", "cactus", "Кактус", "Cactus", 0), Item("plant", "succulent", "Эхеверия", "Echeveria", 50), Item("plant", "monstera", "Монстера", "Monstera", 90), Item("plant", "none", "Без растения", "No plant", 0),
         Item("lamp", "none", "Без лампы", "No lamp", 0), Item("lamp", "banker", "Банкирская лампа", "Banker's lamp", 250),
+        Item("lamp", "anglepoise", "Лампа на шарнирах", "Anglepoise lamp", 180), Item("lamp", "mushroom", "Лампа-грибок", "Mushroom lamp", 160),
         Item("mascot", "none", "Пусто", "Nothing", 0), Item("mascot", "candle", "Свеча", "Candle", 40), Item("mascot", "globe", "Глобус", "Globe", 140), Item("mascot", "cat", "Спящий кот", "Sleeping cat", 300),
+        Item("mascot", "duck", "Резиновая уточка", "Rubber duck", 60),
+        // small things (#22): no slot of their own, any number of each can stand on the desk
+        Item("thing", "pen", "Перьевая ручка", "Fountain pen", 60), Item("thing", "notebook", "Блокнот", "Notebook", 40),
+        Item("thing", "pencils", "Стакан с карандашами", "Pencil cup", 50), Item("thing", "inkwell", "Чернильница", "Inkwell", 80),
     )
     val switches = listOf(Triple("blue", 0, true), Triple("brown", 0, true), Triple("red", 80, false))
 }

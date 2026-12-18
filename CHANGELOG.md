@@ -6,6 +6,24 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.11.0] - 2026-12-18
+
+### Added
+- **Editing and planning sprints (#23):** the sprint sheet has «Writing», «Editing» and «Planning». Editing and planning run on time alone, timed or open-ended, with no ghost and no word count; at the end the minutes go down as editing or planning and earn coins.
+- **More of the same on the desk (#22):** every bought mug, plant, lamp or charm has «+ one more»; «Also on the desk» lists the extras, each can be taken off and moved. Up to 12.
+- **New things (#22):** an anglepoise lamp and a mushroom lamp, a cappuccino cup, a rubber duck, and a new «Bits» section: fountain pen, notebook, pencil cup, inkwell – any number of each.
+
+### Changed
+- **Real sizes (#22):** the sleeping cat and the banker's lamp are as big as they'd be next to a mug; the candle and the globe grew a little.
+- **Shop cards:** every thing fills the same box on its card, so a pen and a lamp look alike in the shop.
+
+<!-- tg
+Спринты теперь бывают не только на слова: правка и план идут по времени, минуты записываются сами
+На стол можно поставить несколько одинаковых вещей – хоть три кружки
+Новые вещи: две лампы, чашка капучино, резиновая уточка и раздел «Мелочи» с ручкой, блокнотом, карандашами и чернильницей
+Кот и лампа стали нормального размера
+-->
+
 ## [1.10.0] - 2026-12-08
 
 ### Added

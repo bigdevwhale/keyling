@@ -68,6 +68,7 @@ import app.keyling.ui.art.Buf
 import app.keyling.ui.art.CapSets
 import app.keyling.ui.art.Decor
 import app.keyling.ui.art.Desk
+import app.keyling.ui.art.Extra
 import app.keyling.ui.art.Scene
 import app.keyling.ui.components.Card
 import app.keyling.ui.components.Click
@@ -85,7 +86,7 @@ import app.keyling.ui.theme.T
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val CAT_ICON = mapOf("desk" to "surface", "mug" to "mug", "plant" to "plant", "lamp" to "lamp", "mascot" to "sparkle")
+private val CAT_ICON = mapOf("desk" to "surface", "mug" to "mug", "plant" to "plant", "lamp" to "lamp", "mascot" to "sparkle", "thing" to "pen")
 private val SET_NAMES = mapOf("retro" to ("Бежевое ретро" to "Beige retro"), "pastel" to ("Пастель" to "Pastel"), "night" to ("Ночной город" to "Night city"),
     "walnut" to ("Ореховое дерево" to "Walnut"), "sea" to ("Морской бриз" to "Sea breeze"))
 private val SW_NAMES get() = mapOf("blue" to Triple("Синие", "Blue", tr("Звонкий клик. Слышно, что работа идёт.", "A crisp click. You can hear the work.")),
@@ -120,8 +121,9 @@ fun WorkshopScreen(st: Stats, s: Settings, nav: Nav) {
     DisposableEffect(Unit) { onDispose { trial = null } }
 
     // the effective look: what's owned and set, with the trial on top
-    val decor = Decor(s.desk, s.mug, s.plant, s.lamp, s.mascot).let { d -> trial?.let { t -> when (t.cat) {
-        "desk" -> d.copy(desk = t.id); "mug" -> d.copy(mug = t.id); "plant" -> d.copy(plant = t.id); "lamp" -> d.copy(lamp = t.id); "mascot" -> d.copy(mascot = t.id); else -> d } } ?: d }
+    val decor = Decor(s.desk, s.mug, s.plant, s.lamp, s.mascot, s.extras).let { d -> trial?.let { t -> when (t.cat) {
+        "desk" -> d.copy(desk = t.id); "mug" -> d.copy(mug = t.id); "plant" -> d.copy(plant = t.id); "lamp" -> d.copy(lamp = t.id); "mascot" -> d.copy(mascot = t.id)
+        "thing" -> d.copy(extras = d.extras + "thing:${t.id}#99"); else -> d } } ?: d }
     val capsId = trial?.takeIf { it.cat == "caps" }?.id ?: s.caps
     val set = CapSets.of(capsId)
     val bgK = c.art.bgKey(decor, set, custom); val capsK = c.art.capsKey(set, st.activeDays)
@@ -139,7 +141,14 @@ fun WorkshopScreen(st: Stats, s: Settings, nav: Nav) {
             if (dt >= 1 / 30f) { last = ns; scene.step(dt); val b = bg; val k = caps; if (b != null) { scene.render(frame, b, k ?: emptyMap(), set.plate, 60); bmp.setPixels(frame.d, 0, frame.pw, 0, 0, frame.pw, frame.ph) }; tick++ } } }
 
     fun has(key: String, price: Int) = price == 0 || key in s.owned
+    /** One more of this thing on the desk (#22), up to [Extra.MAX]. */
+    fun addExtra(cat: String, id: String, name: String) {
+        if (s.extras.size >= Extra.MAX) { c.news.tryEmit(tr("На столе уже тесно: уберите что-нибудь", "The desk is full: take something off first")); return }
+        c.write { settings.update { it.copy(extras = it.extras + Extra.next(it.extras, cat, id)) } }
+        c.news.tryEmit(tr("На столе ещё: ", "One more on the desk: ") + name.replaceFirstChar { it.lowercase() } + tr(". Удерживайте, чтобы передвинуть", ". Hold it to move it"))
+    }
     fun pick(cat: String, id: String, price: Int, name: String) {
+        if (cat == "thing") { if (has("$cat:$id", price)) { trial = null; addExtra(cat, id, name) } else trial = Trial(cat, id, price, name); return }
         if (has("$cat:$id", price)) { trial = null; c.write { settings.update { when (cat) {
             "desk" -> it.copy(desk = id); "mug" -> it.copy(mug = id); "plant" -> it.copy(plant = id); "lamp" -> it.copy(lamp = id); "mascot" -> it.copy(mascot = id); "caps" -> it.copy(caps = id); else -> it } } } }
         else trial = Trial(cat, id, price, name)
@@ -192,22 +201,36 @@ fun WorkshopScreen(st: Stats, s: Settings, nav: Nav) {
                 0 -> {
                     Gap(12.dp)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (k in listOf("desk", "mug", "plant", "lamp", "mascot")) {
+                        for (k in listOf("desk", "mug", "plant", "lamp", "mascot", "thing")) {
                             val on = cat == k
                             Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) p.ink else p.track).clickable { c.sound.click(Click.sw); trial = null; cat = k }.padding(vertical = 9.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(CAT_ICON.getValue(k), if (on) p.bg else p.mute, 18.dp)
-                                Text(when (k) { "desk" -> tr("Стол", "Desk"); "mug" -> tr("Кружка", "Mug"); "plant" -> tr("Цветок", "Plant"); "lamp" -> tr("Лампа", "Lamp"); else -> tr("Талисман", "Charm") },
+                                Text(when (k) { "desk" -> tr("Стол", "Desk"); "mug" -> tr("Кружка", "Mug"); "plant" -> tr("Цветок", "Plant"); "lamp" -> tr("Лампа", "Lamp"); "thing" -> tr("Мелочи", "Bits"); else -> tr("Талисман", "Charm") },
                                     style = T.tiny, color = if (on) p.bg else p.mute, maxLines = 1)
                             }
                         }
                     }
                     Gap(12.dp)
+                    // the extra things of this category on the desk (#22), each can be taken off
+                    val mine = s.extras.filter { Extra(it).cat == cat }
+                    if (cat == "thing" && mine.isEmpty()) { Text(tr("Мелочей может быть сколько угодно: каждое нажатие ставит на стол ещё одну.", "Bits have no limit: every tap puts one more on the desk."), style = T.small, color = p.mute); Gap(10.dp) }
+                    if (mine.isNotEmpty()) {
+                        Text(tr("Ещё на столе", "Also on the desk"), style = T.smallB, color = p.mute); Gap(6.dp)
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (id in mine) { val e = Extra(id); val name = Shop.items.firstOrNull { it.cat == e.cat && it.id == e.kind }?.name ?: e.kind
+                                Row(Modifier.clip(RoundedCornerShape(16.dp)).background(p.track).clickable { c.sound.click(Click.sw)
+                                    c.write { settings.update { it.copy(extras = it.extras - id, pos = it.pos - id) } } }.padding(start = 10.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically) { Text(name, style = T.small, color = p.ink); Spacer(Modifier.width(6.dp)); Text("✕", style = T.smallB, color = p.mute) } }
+                        }
+                        Gap(12.dp)
+                    }
                     val items = Shop.items.filter { it.cat == cat }
                     for (row in items.chunked(3)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (it in row) {
-                                val current = when (cat) { "desk" -> s.desk; "mug" -> s.mug; "plant" -> s.plant; "lamp" -> s.lamp; else -> s.mascot } == it.id
+                                val current = when (cat) { "desk" -> s.desk; "mug" -> s.mug; "plant" -> s.plant; "lamp" -> s.lamp; "thing" -> null; else -> s.mascot } == it.id
+                                val onDesk = mine.count { x -> Extra(x).kind == it.id }
                                 val trying = trial?.cat == cat && trial?.id == it.id
                                 val prev = remember(it.key, s.desk, custom) { Desk.itemPreview(cat, it.id, s.desk, custom) }
                                 Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(p.surface)
@@ -218,7 +241,14 @@ fun WorkshopScreen(st: Stats, s: Settings, nav: Nav) {
                                     Box(Modifier.clip(RoundedCornerShape(10.dp))) { Pixels(prev, version = custom) }
                                     Gap(6.dp); Text(it.name, style = T.smallB, color = p.ink, textAlign = TextAlign.Center, maxLines = 2)
                                     Gap(3.dp); Badge(current && !trying, if (it.id == "custom") true else has(it.key, it.price), it.price, s.coins,
-                                        if (it.id == "custom") (if (custom == null) tr("Загрузить фото", "Upload photo") else if (current) tr("Сменить фото", "New photo") else null) else null)
+                                        if (it.id == "custom") (if (custom == null) tr("Загрузить фото", "Upload photo") else if (current) tr("Сменить фото", "New photo") else null)
+                                        else if (cat == "thing" && onDesk > 0) tr("На столе: $onDesk", "On desk: $onDesk") else if (cat == "thing" && has(it.key, it.price)) tr("Поставить", "Put out") else null)
+                                    // another of the same (#22): three mugs on a writer's desk is only true to life
+                                    if (cat != "desk" && cat != "thing" && it.id != "none" && (it.id != "custom" || custom != null) && has(it.key, it.price)) {
+                                        Gap(4.dp)
+                                        Text(if (onDesk > 0) tr("+ ещё одну · $onDesk", "+ one more · $onDesk") else tr("+ ещё одну", "+ one more"), style = T.smallB.copy(fontSize = T.tiny.fontSize), color = p.acc,
+                                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { c.sound.click(Click.sw); addExtra(cat, it.id, it.name) }.padding(horizontal = 8.dp, vertical = 3.dp))
+                                    }
                                     Gap(4.dp)
                                 }
                             }
@@ -281,7 +311,8 @@ fun WorkshopScreen(st: Stats, s: Settings, nav: Nav) {
                 Spacer(Modifier.width(8.dp))
                 Keycap(Modifier.width(120.dp).height(46.dp), accent = ok, key = "enter", onClick = {
                     if (ok) scope.launch { if (c.buy("${t.cat}:${t.id}", t.price)) { c.settings.update { when (t.cat) {
-                        "desk" -> it.copy(desk = t.id); "mug" -> it.copy(mug = t.id); "plant" -> it.copy(plant = t.id); "lamp" -> it.copy(lamp = t.id); "mascot" -> it.copy(mascot = t.id); "caps" -> it.copy(caps = t.id); else -> it } }
+                        "desk" -> it.copy(desk = t.id); "mug" -> it.copy(mug = t.id); "plant" -> it.copy(plant = t.id); "lamp" -> it.copy(lamp = t.id); "mascot" -> it.copy(mascot = t.id); "caps" -> it.copy(caps = t.id)
+                        "thing" -> it.copy(extras = it.extras + Extra.next(it.extras, "thing", t.id)); else -> it } }
                         c.news.tryEmit(tr("Куплено: ", "Bought: ") + t.name + if (t.cat != "desk" && t.cat != "caps") tr(". Удерживайте её на столе, чтобы передвинуть", ". Hold it on the desk to move it") else ""); trial = null } } }) {
                     Row(verticalAlignment = Alignment.CenterVertically) { Text(tr("Купить", "Buy") + " · ${t.price}", style = T.bodyB, color = if (ok) p.xLeg else p.mute) } }
             }

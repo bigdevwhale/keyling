@@ -12,8 +12,25 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** What stands on the desk: the surface and one thing of each kind ("none" for empty). */
-data class Decor(val desk: String = "oak", val mug: String = "heart", val plant: String = "cactus", val lamp: String = "none", val mascot: String = "none")
+/**
+ * What stands on the desk: the surface, one thing of each kind ("none" for empty), and any more things (#22):
+ * "cat:kind#n", n being the extra's own number, which also picks where it first stands.
+ */
+data class Decor(val desk: String = "oak", val mug: String = "heart", val plant: String = "cactus", val lamp: String = "none", val mascot: String = "none",
+    val extras: List<String> = emptyList())
+
+/** One more thing on the desk: its category, kind and number, from "cat:kind#n". */
+class Extra(val id: String) {
+    val cat = id.substringBefore(':'); val kind = id.substringAfter(':').substringBefore('#'); val n = id.substringAfter('#', "0").toIntOrNull() ?: 0
+    companion object {
+        /** A new extra of this kind, with the lowest number no other extra has. */
+        fun next(extras: List<String>, cat: String, kind: String): String {
+            val used = extras.map { Extra(it).n }.toSet(); val n = generateSequence(1) { it + 1 }.first { it !in used }
+            return "$cat:$kind#$n"
+        }
+        const val MAX = 12
+    }
+}
 
 object Desk {
     const val W = 260; const val H = 490
@@ -23,9 +40,12 @@ object Desk {
 
     /** Where each thing stands by default: the middle of its foot (x) and its bottom row, in art pixels. */
     private val PLACE = mapOf("notebook" to (59 to 172), "notes" to (39 to 225), "eraser" to (74 to 222),
-        "mug" to (196 to 143), "plant" to (137 to 216), "lamp" to (136 to 132), "mascot" to (128 to 265))
+        "mug" to (196 to 143), "plant" to (137 to 216), "lamp" to (147 to 128), "mascot" to (128 to 265))
     /** Things that lie flat (their shadow is their own shape, offset) rather than stand (a soft pool at the foot). */
     private val FLAT = setOf("notebook", "notes", "eraser")
+    private val FLAT_ART = setOf("thing_pen", "thing_notebook")
+    /** Where extra things first stand, by their number: free bits of the desk (middle of the foot, bottom row). */
+    private val SPOTS = listOf(240 to 150, 186 to 212, 240 to 254, 188 to 258, 240 to 104, 28 to 270, 92 to 262, 62 to 294, 228 to 296, 160 to 296, 112 to 296, 140 to 80)
 
     private class Surf(val ramp: IntArray, val planks: Boolean, val seam: Int)
     private val SURF = mapOf(
@@ -207,8 +227,13 @@ object Desk {
             val hot = if (a.spots.size >= 2) (a.spots[0] + .5f) / S to (a.spots[1] + .5f) / S else null
             return Sprite(id, withShadow(a.buf, id in FLAT), cx - a.buf.w / 2, bottom - a.buf.h, hot)
         }
+        val more = decor.extras.mapNotNull { id -> val e = Extra(id)
+            val a = thing(e.cat, e.kind, custom) ?: return@mapNotNull null
+            val (cx, bottom) = SPOTS[Math.floorMod(e.n - 1, SPOTS.size)]
+            Sprite(id, withShadow(a.buf, "${e.cat}_${e.kind}" in FLAT_ART), cx - a.buf.w / 2, bottom - a.buf.h)
+        }
         return listOfNotNull(make("notebook"), make("notes"), make("eraser"), make("lamp", decor.lamp), make("plant", decor.plant),
-            make("mug", decor.mug), make("mascot", decor.mascot))
+            make("mug", decor.mug), make("mascot", decor.mascot)) + more
     }
 
     /** The lowest a thing's top may stand, so nothing is dragged onto the keyboard or off the desk. */
@@ -235,7 +260,10 @@ object Desk {
         surface(b, if (cat == "desk") id else desk, 10f, -20f, 110f)
         if (cat == "mug" && id == "custom" && custom == null) {
             b.rect(18, 14, 20, 20, 0, .35f); for (i in 0 until 12) b.p(28, 18 + i, rgb(0xfbf3e4)); for (i in 0 until 5) { b.p(28 - i, 18 + i, rgb(0xfbf3e4)); b.p(28 + i, 18 + i, rgb(0xfbf3e4)) }
-        } else if (cat != "desk") thing(cat, id, custom)?.let { a -> b.blit(withShadow(a.buf, false), 28 - a.buf.w / 2, 47 - a.buf.h) }
+        } else if (cat != "desk") thing(cat, id, custom)?.let { a ->
+            // every thing fills the same box on its card, whatever its size on the desk: a pen and a lamp look alike in the shop
+            val src = withShadow(a.buf, "${cat}_$id" in FLAT_ART)
+            b.blitScaled(src, minOf(46f / src.w, 40f / src.h), 28, 47) }
         return b
     }
 

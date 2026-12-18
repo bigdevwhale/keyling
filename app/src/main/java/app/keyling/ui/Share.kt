@@ -83,7 +83,7 @@ object Share {
     fun year(ctx: Context, st: Stats, s: Settings): Card {
         val f = Fonts(ctx); val (bmp, c) = base(0xFF1B2440.toInt(), 0xFF0E1220.toInt())
         // the desk, cropped to the keyboard and the nook
-        val set = CapSets.of(s.caps); val decor = Decor(s.desk, s.mug, s.plant, s.lamp, s.mascot)
+        val set = CapSets.of(s.caps); val decor = Decor(s.desk, s.mug, s.plant, s.lamp, s.mascot, s.extras)
         val bg = Desk.background(decor, set, Mug.load(ctx)); val frame = Buf(Desk.W, Desk.H, Desk.S)
         Scene().apply { pet = s.pet; steam = false; render(frame, bg, Board.buildCaps(set, st.activeDays, Desk.S), set.plate, 0) }
         val crop = Buf(Desk.W, 150, Desk.S); System.arraycopy(frame.d, 270 * Desk.S * frame.pw, crop.d, 0, crop.d.size)
